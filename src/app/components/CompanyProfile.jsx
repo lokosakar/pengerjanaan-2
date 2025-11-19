@@ -53,7 +53,7 @@ export default function CompanyProfile() {
 
         <Divider>Kontak</Divider>
         <Paragraph>
-          📍 Jl. Badila II, Tangki, Taman Sari, Kota Jakarta Barat, DKI Jakarta 11170<br/>
+          📍 Jl. Ketapang, Taman Sari, Kota Jakarta Barat, DKI Jakarta 11170<br/>
           ☎️ 0813-8820-8867<br/>
           📧 soraandco.official@gmail.com<br/>
           IG: <a href="#">SORA&Co.official</a> | TikTok: <a href="#">soraandco.official</a>

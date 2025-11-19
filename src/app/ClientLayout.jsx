@@ -1,28 +1,24 @@
-'use client';
+'use client'; 
 
 import React from 'react';
-import { ConfigProvider } from 'antd';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
-import FloatingCartButton from './components/FloatingCartButton';
-import { CartProvider } from './context/CartContext';
+// 👇 Perhatikan titiknya (.) ini artinya folder sejajar (sama-sama di src/app/)
+import { CartProvider } from "./context/CartContext"; 
+import { AuthProvider } from "./context/AuthContext"; 
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import FloatingCartButton from "./components/FloatingCartButton";
 
 export default function ClientLayout({ children }) {
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: '#1a1a1a',
-          fontFamily: 'Arial, sans-serif',
-        },
-      }}
-    >
+    <AuthProvider>
       <CartProvider>
         <Navbar />
-        <main style={{ minHeight: '80vh', backgroundColor: '#fff' }}>{children}</main>
-        <Footer />
+        <main style={{ minHeight: '100vh', position: 'relative' }}>
+          {children}
+        </main>
         <FloatingCartButton />
+        <Footer />
       </CartProvider>
-    </ConfigProvider>
+    </AuthProvider>
   );
 }

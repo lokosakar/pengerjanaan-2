@@ -1,9 +1,9 @@
 'use client';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Button, Card, InputNumber, Modal, Radio, message, Spin } from 'antd';
-import { useCart } from '../context/CartContext';
+import { useCart } from '../context/CartContext'; 
 import { gsap } from 'gsap';
-import { LoadingOutlined } from '@ant-design/icons';
+import { LoadingOutlined, DeleteOutlined } from '@ant-design/icons';
 
 export default function CartPage() {
   const { items, addToCart, removeFromCart, clearCart, totalPrice } = useCart();
@@ -13,10 +13,10 @@ export default function CartPage() {
   const cartRef = useRef(null);
   const totalRef = useRef(null);
 
-
+  // Animasi Masuk (GSAP)
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
-      if (cartRef.current) {
+      if (cartRef.current && cartRef.current.children.length > 0) {
         gsap.fromTo(
           cartRef.current.children,
           { y: 40, opacity: 0 },
@@ -33,13 +33,22 @@ export default function CartPage() {
       }
     });
     return () => ctx.revert();
-  }, [items]);
+  }, []);
 
-  
+  const handleAdd = (e, item) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addToCart(item);
+  };
+
+  const handleRemove = (e, id) => {
+    e.preventDefault();
+    e.stopPropagation();
+    removeFromCart(id);
+  };
+
   const handleCheckout = () => {
     setLoading(true);
-
-    
     const shimmer = gsap.timeline();
     shimmer.to('.payment-overlay', {
       backgroundPosition: '200% center',
@@ -75,12 +84,58 @@ export default function CartPage() {
         color: '#d4af37',
         padding: '100px 20px',
         fontFamily: 'Cinzel, serif',
-        backgroundImage: 'url("/your-mahakarya-bg.jpg")',
+        backgroundImage: 'url("/your-mahakarya-bg.jpg")', // Pastikan background ada atau hapus baris ini
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundColor:  '#0A0A0A',
       }}
     >
+      {/* --- CSS KHUSUS UNTUK EFEK GAMBAR MEWAH --- */}
+      <style jsx global>{`
+        .luxury-img-container {
+          position: relative;
+          width: 120px;
+          height: 120px;
+          border-radius: 12px;
+          overflow: hidden;
+          border: 1px solid rgba(212, 175, 55, 0.2);
+          box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+          transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+          cursor: pointer;
+        }
+        
+        /* Efek Hover Container: Glow Emas & Naik Dikit */
+        .luxury-img-container:hover {
+          border-color: #d4af37;
+          box-shadow: 0 0 25px rgba(212, 175, 55, 0.3); 
+          transform: translateY(-3px);
+        }
+
+        /* Gambar di dalamnya */
+        .luxury-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.6s ease;
+        }
+
+        /* Zoom gambar saat hover */
+        .luxury-img-container:hover .luxury-img {
+          transform: scale(1.15);
+        }
+
+        /* Card Item Style */
+        .card-item {
+            transition: all 0.3s ease;
+            background-color: #141414 !important;
+            border: 1px solid #333 !important;
+        }
+        .card-item:hover {
+            border-color: #d4af37 !important;
+            box-shadow: 0 10px 40px rgba(212, 175, 55, 0.1) !important;
+        }
+      `}</style>
+
       <h1
         style={{
           textAlign: 'center',
@@ -96,16 +151,12 @@ export default function CartPage() {
       </h1>
 
       {items.length === 0 ? (
-        <h3
-          style={{
-            textAlign: 'center',
-            marginTop: '100px',
-            opacity: 0.8,
-            fontFamily: 'Poppins, sans-serif',
-          }}
-        >
-          Belum ada karya di keranjangmu — ciptakan <span style={{ color: '#d4af37' }}></span> 
-        </h3>
+        <div style={{ textAlign: 'center', marginTop: '100px' }}>
+           <h3 style={{ opacity: 0.8, fontFamily: 'Poppins, sans-serif', color: '#d4af37', fontSize: '1.5rem' }}>
+             Keranjangmu masih kosong.
+           </h3>
+           <p style={{ color: '#666', marginTop: '10px' }}>Mari temukan mahakarya untukmu.</p>
+        </div>
       ) : (
         <div
           ref={cartRef}
@@ -114,19 +165,20 @@ export default function CartPage() {
             margin: '0 auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: '20px',
+            gap: '24px',
           }}
         >
           {items.map((item) => (
             <Card
               key={item.id}
+              bordered={false}
+              className="card-item"
               style={{
-                backgroundColor: '#141414',
-                border: '1px solid #d4af37',
                 borderRadius: '16px',
-                boxShadow: '0 0 15px rgba(212,175,55,0.15)',
                 color: '#d4af37',
+                overflow: 'hidden'
               }}
+              bodyStyle={{ padding: '25px' }}
             >
               <div
                 style={{
@@ -135,67 +187,86 @@ export default function CartPage() {
                   alignItems: 'center',
                 }}
               >
-                <img
-                  src={item.image || item.img}
-                  alt={item.name}
-                  style={{
-                    width: '90px',
-                    height: '90px',
-                    borderRadius: '10px',
-                    objectFit: 'cover',
-                    border: '2px solid #d4af37',
-                  }}
-                />
+                {/* === GAMBAR MEWAH === */}
+                <div className="luxury-img-container">
+                  <img
+                    src={item.image || item.img || 'https://via.placeholder.com/120'}
+                    alt={item.name}
+                    className="luxury-img"
+                  />
+                </div>
 
-                <div style={{ flex: 1, marginLeft: '20px' }}>
-                  <h3 style={{ marginBottom: '5px', color: '#d4af37' }}>{item.name}</h3>
-                  <p style={{ color: '#d4af37', marginBottom: '5px' }}>
-                    Rp {item.price.toLocaleString()}
+                {/* Detail Produk */}
+                <div style={{ flex: 1, marginLeft: '30px' }}>
+                  <h3 style={{ 
+                      marginBottom: '8px', 
+                      color: '#fff', 
+                      fontSize: '1.4rem', 
+                      fontFamily: "'Cinzel', serif",
+                      letterSpacing: '1px' 
+                  }}>
+                    {item.name}
+                  </h3>
+                  <p style={{ 
+                      color: '#d4af37', 
+                      marginBottom: '5px', 
+                      margin: 0, 
+                      fontSize: '1.1rem', 
+                      fontWeight: 'bold' 
+                  }}>
+                    Rp {item.price?.toLocaleString() || 0}
+                  </p>
+                  <p style={{ fontSize: '0.9rem', color: '#666', margin: 0 }}>
+                    Quantity: {item.qty}
                   </p>
                 </div>
 
+                {/* Kontrol Quantity Modern */}
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '10px',
+                    gap: '12px',
+                    background: '#0a0a0a',
+                    padding: '8px 12px',
+                    borderRadius: '12px',
+                    border: '1px solid #333'
                   }}
                 >
                   <Button
-                    onClick={() => removeFromCart(item.id)}
+                    htmlType="button"
+                    onClick={(e) => handleRemove(e, item.id)}
                     size="small"
-                    danger
+                    type="text"
+                    icon={item.qty === 1 ? <DeleteOutlined /> : null}
                     style={{
+                      color: item.qty === 1 ? '#ff4d4f' : '#d4af37',
                       fontWeight: 'bold',
-                      borderRadius: '8px',
-                      background: 'transparent',
-                      borderColor: '#d4af37',
-                      color: '#d4af37',
+                      fontSize: '16px'
                     }}
                   >
-                    −
+                    {item.qty > 1 && "−"}
                   </Button>
-                  <InputNumber
-                    readOnly
-                    value={item.qty}
-                    min={1}
-                    style={{
-                      width: '50px',
-                      textAlign: 'center',
-                      borderColor: '#d4af37',
-                      backgroundColor: '#0f0f0f',
-                      color: '#d4af37',
-                      borderRadius: '8px',
-                    }}
-                  />
+                  
+                  <span style={{ 
+                      color: '#fff', 
+                      minWidth: '24px', 
+                      textAlign: 'center', 
+                      fontWeight: '600',
+                      fontSize: '1.1rem'
+                  }}>
+                    {item.qty}
+                  </span>
+                  
                   <Button
-                    onClick={() => addToCart(item)}
+                    htmlType="button"
+                    onClick={(e) => handleAdd(e, item)}
                     size="small"
+                    type="text"
                     style={{
-                      backgroundColor: '#d4af37',
-                      color: '#000',
-                      fontWeight: 600,
-                      borderRadius: '8px',
+                      color: '#d4af37',
+                      fontWeight: 'bold',
+                      fontSize: '16px'
                     }}
                   >
                     +
@@ -205,64 +276,70 @@ export default function CartPage() {
             </Card>
           ))}
 
+          {/* Summary & Checkout */}
           <div
             ref={totalRef}
             style={{
               textAlign: 'right',
               marginTop: '40px',
               paddingTop: '30px',
-              borderTop: '1px solid #d4af37',
+              borderTop: '1px solid rgba(212, 175, 55, 0.3)',
             }}
           >
-            <h3 style={{ color: '#d4af37', fontSize: '1.3rem' }}>
-              Total: Rp {totalPrice.toLocaleString()}
+            <h3 style={{ color: '#fff', fontSize: '1.5rem', fontFamily: "'Cinzel', serif" }}>
+              Total Mahakarya: <span style={{ color: '#d4af37' }}>Rp {totalPrice?.toLocaleString() || 0}</span>
             </h3>
-            <div style={{ marginTop: '20px', display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+            <div style={{ marginTop: '30px', display: 'flex', gap: '15px', justifyContent: 'flex-end' }}>
               <Button
+                htmlType="button"
                 onClick={clearCart}
                 danger
+                size="large"
                 style={{
-                  borderRadius: '10px',
-                  fontWeight: 'bold',
-                  borderColor: '#d4af37',
-                  color: '#d4af37',
+                  borderRadius: '12px',
                   background: 'transparent',
+                  border: '1px solid #ff4d4f',
+                  color: '#ff4d4f'
                 }}
               >
-                Hapus Semua
+                Kosongkan
               </Button>
               <Button
+                htmlType="button"
                 type="primary"
+                size="large"
                 onClick={() => setIsModalOpen(true)}
                 style={{
                   backgroundColor: '#d4af37',
                   color: '#000',
-                  fontWeight: '600',
-                  borderRadius: '10px',
-                  padding: '0 25px',
+                  fontWeight: 'bold',
+                  borderRadius: '12px',
+                  padding: '0 40px',
+                  border: 'none',
+                  fontSize: '16px'
                 }}
               >
-                Checkout
+                Checkout Securely
               </Button>
             </div>
           </div>
         </div>
       )}
 
-   
+      {/* Modal Pembayaran */}
       <Modal
-        title={<span style={{ color: '#d4af37', fontWeight: 700 }}>Pilih Metode Pembayaran</span>}
+        title={<span style={{ color: '#d4af37', fontWeight: 700, fontSize: '1.2rem' }}>Secure Checkout</span>}
         open={isModalOpen}
         onCancel={() => setIsModalOpen(false)}
+        centered
         footer={[
           <Button
             key="cancel"
             onClick={() => setIsModalOpen(false)}
             style={{
-              borderColor: '#d4af37',
-              color: '#d4af37',
+              borderColor: '#333',
+              color: '#888',
               background: 'transparent',
-              fontWeight: 600,
             }}
           >
             Batal
@@ -274,18 +351,18 @@ export default function CartPage() {
             style={{
               backgroundColor: '#d4af37',
               color: '#000',
-              fontWeight: 700,
-              borderRadius: '10px',
+              fontWeight: 'bold',
+              border: 'none'
             }}
           >
-            Bayar Sekarang
+            Konfirmasi Pembayaran
           </Button>,
         ]}
-        bodyStyle={{
-          backgroundColor: '#0f0f0f',
-          color: '#d4af37',
-          borderRadius: '12px',
-          padding: '30px',
+        styles={{
+          content: { backgroundColor: '#141414', border: '1px solid #333', borderRadius: '16px', padding: '20px' },
+          header: { backgroundColor: '#141414', borderBottom: '1px solid #333', paddingBottom: '15px' },
+          body: { paddingTop: '20px' },
+          footer: { borderTop: 'none', paddingTop: '20px' }
         }}
       >
         {loading ? (
@@ -296,16 +373,16 @@ export default function CartPage() {
               color: '#d4af37',
               fontWeight: '600',
               padding: '40px 0',
-              background: 'linear-gradient(120deg, #d4af37 25%, #0f0f0f 50%, #d4af37 75%)',
+              background: 'linear-gradient(120deg, #1a1a1a 30%, #2a2a2a 50%, #1a1a1a 70%)',
               backgroundSize: '200% auto',
               borderRadius: '10px',
             }}
           >
             <Spin
-              indicator={<LoadingOutlined style={{ fontSize: 30, color: '#d4af37' }} spin />}
+              indicator={<LoadingOutlined style={{ fontSize: 40, color: '#d4af37', marginBottom: '15px' }} spin />}
             />
-            <p style={{ marginTop: '20px', fontSize: '1.1rem', color: '#000000' }}>
-              Memproses Pembayaranmu...
+            <p style={{ fontSize: '1.1rem', color: '#fff' }}>
+              Memproses pesanan Anda...
             </p>
           </div>
         ) : (
@@ -319,9 +396,21 @@ export default function CartPage() {
               color: '#d4af37',
             }}
           >
-            <Radio value="Bank Transfer" style={{ color: '#d4af37' }}>Bank Transfer</Radio>
-            <Radio value="Credit Card" style={{ color: '#d4af37' }}>Credit Card</Radio>
-            <Radio value="E-Wallet" style={{ color: '#d4af37' }}>E-Wallet</Radio>
+            {['Bank Transfer', 'Credit Card', 'E-Wallet'].map(method => (
+               <Radio 
+                 key={method} 
+                 value={method} 
+                 style={{ 
+                   color: '#fff', 
+                   padding: '15px', 
+                   border: '1px solid #333', 
+                   borderRadius: '8px',
+                   transition: 'all 0.3s'
+                 }}
+               >
+                 <span style={{ fontSize: '1rem' }}>{method}</span>
+               </Radio>
+            ))}
           </Radio.Group>
         )}
       </Modal>

@@ -1,46 +1,58 @@
 'use client';
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
-  // ✅ Simpan data cart di state
   const [items, setItems] = useState([]);
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  // ✅ Ambil data cart dari localStorage waktu awal
+  // ✅ 1. LOAD DATA (Hanya di Client Side untuk cegah Hydration Error)
   useEffect(() => {
-    const storedCart = localStorage.getItem('cartItems');
-    if (storedCart) {
-      try {
-        setItems(JSON.parse(storedCart));
-      } catch {
-        setItems([]);
+    if (typeof window !== 'undefined') {
+      const storedCart = localStorage.getItem('cartItems');
+      if (storedCart) {
+        try {
+          setItems(JSON.parse(storedCart));
+        } catch (error) {
+          console.error("Gagal parsing cart data:", error);
+          setItems([]);
+        }
       }
+      setIsInitialized(true); // Tandai bahwa data sudah dimuat
     }
   }, []);
 
-  // ✅ Simpan ke localStorage tiap kali items berubah
+  // ✅ 2. SAVE DATA (Hanya simpan jika sudah inisialisasi)
   useEffect(() => {
-    localStorage.setItem('cartItems', JSON.stringify(items));
-  }, [items]);
+    if (isInitialized) {
+      localStorage.setItem('cartItems', JSON.stringify(items));
+    }
+  }, [items, isInitialized]);
 
-  // ✅ Tambah barang ke cart
-  const addToCart = (product) => {
+  // ✅ 3. Add to Cart (Lebih Canggih: Bisa custom quantity)
+  const addToCart = useCallback((product, quantity = 1) => {
     setItems((prevItems) => {
       const existing = prevItems.find((i) => i.id === product.id);
+      
       if (existing) {
-        // kalau barang udah ada, qty naik
+        // Cek stok jika ada data stok (Opsional, biar gak minus)
+        if (product.stock && existing.qty + quantity > product.stock) {
+          return prevItems; // Atau throw error/notification
+        }
+
         return prevItems.map((i) =>
-          i.id === product.id ? { ...i, qty: i.qty + 1 } : i
+          i.id === product.id ? { ...i, qty: i.qty + quantity } : i
         );
       }
-      // kalau barang baru
-      return [...prevItems, { ...product, qty: 1 }];
+      
+      // Item baru
+      return [...prevItems, { ...product, qty: quantity }];
     });
-  };
+  }, []);
 
-  // ✅ Kurangi qty barang (kalau 0 -> hapus)
-  const removeFromCart = (id) => {
+  // ✅ 4. Decrease Quantity (Kurangi 1, kalau 0 hapus)
+  const removeFromCart = useCallback((id) => {
     setItems((prevItems) =>
       prevItems
         .map((item) =>
@@ -48,20 +60,32 @@ export const CartProvider = ({ children }) => {
         )
         .filter((item) => item.qty > 0)
     );
-  };
+  }, []);
 
-  // ✅ Hapus semua barang dari cart
-  const clearCart = () => {
+  // ✅ 5. Delete Item (BARU: Hapus item sepenuhnya, misal tombol sampah)
+  const deleteItem = useCallback((id) => {
+    setItems((prevItems) => prevItems.filter((item) => item.id !== id));
+  }, []);
+
+  // ✅ 6. Clear Cart
+  const clearCart = useCallback(() => {
     setItems([]);
-    localStorage.removeItem('cartItems');
-  };
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('cartItems');
+    }
+  }, []);
 
-  // ✅ Total harga dan jumlah
-  const totalItems = items.reduce((acc, item) => acc + item.qty, 0);
-  const totalPrice = items.reduce(
-    (acc, item) => acc + item.price * item.qty,
-    0
-  );
+  // ✅ 7. Perhitungan Total (Pakai useMemo biar gak hitung ulang terus)
+  const cartTotals = useMemo(() => {
+    return items.reduce(
+      (acc, item) => {
+        acc.totalItems += item.qty;
+        acc.totalPrice += item.price * item.qty;
+        return acc;
+      },
+      { totalItems: 0, totalPrice: 0 }
+    );
+  }, [items]);
 
   return (
     <CartContext.Provider
@@ -69,9 +93,10 @@ export const CartProvider = ({ children }) => {
         items,
         addToCart,
         removeFromCart,
+        deleteItem, // Fitur baru diekspos
         clearCart,
-        totalItems,
-        totalPrice,
+        totalItems: cartTotals.totalItems,
+        totalPrice: cartTotals.totalPrice,
       }}
     >
       {children}
