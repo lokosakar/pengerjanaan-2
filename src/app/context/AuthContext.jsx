@@ -81,7 +81,7 @@ export const AuthProvider = ({ children }) => {
     }
 
 
-    // ✅ LOGIN SUKSES
+    
     setUser(userFound);
     localStorage.setItem('sora_current_session', JSON.stringify(userFound));
     
@@ -95,11 +95,11 @@ export const AuthProvider = ({ children }) => {
     return true;
   };
 
-  // 3. Register Logic (Memakai Callback untuk kepastian Redirect)
+  
   const register = (name, email, password, onSuccess) => {
     const usersDB = getUsersDB();
 
-    // Cek apakah email sudah terdaftar
+   
     if (usersDB.find(u => u.email === email)) {
       message.warning("Email ini sudah terdaftar! Silakan login.");
       return false;
