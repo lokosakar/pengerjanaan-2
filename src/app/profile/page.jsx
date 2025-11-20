@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Card, Avatar, Button, Divider, Form, Input, message, Row, Col } from 'antd';
 import { UserOutlined, LogoutOutlined, SaveOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { useRouter } from 'next/navigation';
 
 export default function ProfilePage() {
